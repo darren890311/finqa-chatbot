@@ -106,7 +106,12 @@ def run_ragas_evaluation(data_path: Path, n: int = 20) -> None:
 
             predicted = output["messages"][-1].content
             contexts = _extract_contexts(output["messages"])
-            predicted_short = predicted.strip().split("\n")[0]
+
+            # Use first line if it contains a parseable number, otherwise use
+            # the full response (agent sometimes puts the number mid-paragraph)
+            from src.evaluation.metrics import _extract_number
+            first_line = predicted.strip().split("\n")[0]
+            predicted_short = first_line if _extract_number(first_line) is not None else predicted.strip()
 
             # Numeric match (fast, no LLM)
             result = evaluate_answer(question, gold, predicted_short)

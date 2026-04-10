@@ -8,10 +8,13 @@ The agent (Claude) decides when to retrieve context and when to calculate.
 It loops until it produces a final answer with no pending tool calls.
 """
 
+import time
+
 from dotenv import load_dotenv
 
 load_dotenv()
 
+from anthropic import APIStatusError
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import SystemMessage
 from langgraph.graph import END, START, StateGraph
@@ -64,8 +67,17 @@ def build_graph() -> StateGraph:
         # Prepend system message if this is the first call
         if not any(isinstance(m, SystemMessage) for m in messages):
             messages = [SystemMessage(content=SYSTEM_PROMPT)] + messages
-        response = llm.invoke(messages)
-        return {"messages": state["messages"] + [response]}
+        for attempt in range(4):
+            try:
+                response = llm.invoke(messages)
+                return {"messages": state["messages"] + [response]}
+            except APIStatusError as e:
+                if e.status_code == 424 and attempt < 3:
+                    wait = 15 * (attempt + 1)  # 15s, 30s, 45s
+                    print(f"  [retry {attempt+1}/3] Anthropic 424, waiting {wait}s...")
+                    time.sleep(wait)
+                else:
+                    raise
 
     tool_node = ToolNode(tools)
 

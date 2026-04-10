@@ -26,7 +26,8 @@ class AnswerResult:
 def _extract_number(text: str) -> float | None:
     """Extract the first number from a string, stripping % $ , characters."""
     cleaned = re.sub(r"[%$,]", "", str(text))
-    matches = re.findall(r"-?\d+\.?\d*", cleaned)
+    # Match numbers with optional leading decimal (e.g. ".2", "-0.5", "127.4")
+    matches = re.findall(r"-?\d*\.?\d+", cleaned)
     if matches:
         return float(matches[0])
     return None

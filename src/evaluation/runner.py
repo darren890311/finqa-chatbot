@@ -49,8 +49,9 @@ def run_evaluation(data_path: Path, n: int = 50) -> None:
             state = {"messages": [HumanMessage(content=question)]}
             output = graph.invoke(state)
             predicted = output["messages"][-1].content
-            # Extract just the first line / number if the answer is verbose
-            predicted_short = predicted.strip().split("\n")[0]
+            from src.evaluation.metrics import _extract_number
+            first_line = predicted.strip().split("\n")[0]
+            predicted_short = first_line if _extract_number(first_line) is not None else predicted.strip()
 
             result = evaluate_answer(question, gold_answer, predicted_short)
             results.append(result)
