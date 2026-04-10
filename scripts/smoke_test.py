@@ -1,5 +1,7 @@
 """
-Smoke test: runs the agent on a single FinQA example to verify the full pipeline.
+Smoke tests: verifies the full pipeline end-to-end.
+- Case 1: direct table lookup (no calculation needed)
+- Case 2: multi-step math (retrieve + calculate tool)
 
 Usage:
     PYTHONPATH=. poetry run python scripts/smoke_test.py
@@ -12,22 +14,29 @@ load_dotenv()
 from langchain_core.messages import HumanMessage
 from src.agent.graph import get_graph
 
-# From ADI/2009/page_49.pdf — gold answer is 380
-# Company name added to make retrieval tractable in open-domain setting.
-QUESTION = "what is ADI's interest expense in 2009?"
-GOLD = "380"
+TESTS = [
+    {
+        "name": "Direct lookup",
+        "question": "what was UNP's interest expense in 2009 in millions?",
+        "gold": "600",
+    },
+    {
+        "name": "Multi-step math (% change)",
+        # UNP 2009: interest expense $600M, 2008: $511M → (600-511)/511*100 = 17.42%
+        "question": "what was the percentage change in UNP's interest expense from 2008 to 2009?",
+        "gold": "17.42",
+    },
+]
 
 
-def main():
-    print("=" * 60)
-    print("FinQA Smoke Test")
-    print("=" * 60)
-    print(f"Q:    {QUESTION}")
-    print(f"Gold: {GOLD}")
-    print()
+def run_test(graph, test: dict) -> None:
+    print(f"\n{'=' * 60}")
+    print(f"Test: {test['name']}")
+    print(f"Q:    {test['question']}")
+    print(f"Gold: {test['gold']}")
+    print(f"{'=' * 60}")
 
-    graph = get_graph()
-    state = {"messages": [HumanMessage(content=QUESTION)]}
+    state = {"messages": [HumanMessage(content=test["question"])]}
     result = graph.invoke(state)
 
     print("--- Agent trace ---")
@@ -37,17 +46,20 @@ def main():
             for tc in msg.tool_calls:
                 print(f"[{name}] tool_call: {tc['name']}({tc['args']})")
         elif hasattr(msg, "name") and msg.name:
-            # ToolMessage
-            print(f"[ToolMessage:{msg.name}] {str(msg.content)[:200]}")
+            print(f"[ToolMessage:{msg.name}] {str(msg.content)[:300]}")
         elif hasattr(msg, "content") and msg.content:
             print(f"[{name}] {msg.content}")
         print()
 
     final = result["messages"][-1].content
-    print("=" * 60)
     print(f"Final answer: {final}")
-    print(f"Gold answer:  {GOLD}")
-    print("=" * 60)
+    print(f"Gold answer:  {test['gold']}")
+
+
+def main():
+    graph = get_graph()
+    for test in TESTS:
+        run_test(graph, test)
 
 
 if __name__ == "__main__":
