@@ -1,0 +1,27 @@
+[project]
+name = "finqa-chatbot"
+version = "0.1.0"
+description = "FinQA numerical reasoning chatbot using LangChain, LangGraph, and Claude"
+authors = [
+    {name = "darren890311"}
+]
+requires-python = "^3.11"
+dependencies = [
+    "langchain (>=1.2.15,<2.0.0)",
+    "langchain-community (>=0.4.1,<0.5.0)",
+    "langchain-openai (>=1.1.12,<2.0.0)",
+    "langchain-anthropic (>=1.4.0,<2.0.0)",
+    "langgraph (>=1.1.6,<2.0.0)",
+    "langsmith (>=0.7.29,<0.8.0)",
+    "chromadb (==1.3.5)",
+    "ragas (>=0.4.3,<0.5.0)",
+    "anthropic (>=0.92.0,<0.93.0)",
+    "openai (>=2.31.0,<3.0.0)",
+    "python-dotenv (>=1.2.2,<2.0.0)",
+    "langchain-chroma (>=1.1.0,<2.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
