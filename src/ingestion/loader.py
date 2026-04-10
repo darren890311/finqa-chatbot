@@ -65,6 +65,17 @@ def example_to_documents(example: dict[str, Any]) -> list[Document]:
     prefix = _source_prefix(filename)
     docs = []
 
+    parts = filename.split("/")
+    ticker = parts[0] if len(parts) >= 1 else ""
+    year = parts[1] if len(parts) >= 2 else ""
+
+    base_metadata = {
+        "doc_id": doc_id,
+        "filename": filename,
+        "ticker": ticker,
+        "year": year,
+    }
+
     # --- Text chunk ---
     pre = " ".join(example.get("pre_text", []))
     post = " ".join(example.get("post_text", []))
@@ -72,11 +83,7 @@ def example_to_documents(example: dict[str, Any]) -> list[Document]:
     if text_content:
         docs.append(Document(
             page_content=text_content,
-            metadata={
-                "doc_id": doc_id,
-                "filename": filename,
-                "chunk_type": "text",
-            },
+            metadata={**base_metadata, "chunk_type": "text"},
         ))
 
     # --- Table chunk ---
@@ -85,11 +92,7 @@ def example_to_documents(example: dict[str, Any]) -> list[Document]:
     if table_content:
         docs.append(Document(
             page_content=prefix + table_content,
-            metadata={
-                "doc_id": doc_id,
-                "filename": filename,
-                "chunk_type": "table",
-            },
+            metadata={**base_metadata, "chunk_type": "table"},
         ))
 
     return docs

@@ -28,8 +28,10 @@ You have access to two tools:
 
 ## Retrieval strategy
 - Always retrieve before answering.
-- Financial questions are often ambiguous (e.g. "interest expense in 2009" matches many companies).
-  Try at least 2 different queries to find the most relevant context.
+- If the question contains a source hint like "[Source document: TICKER YEAR 10-K]", extract the
+  ticker and year and pass them as `ticker` and `year` arguments to `retrieve`. This restricts
+  the search to that specific company's filing and avoids cross-company confusion.
+- Include the company ticker or name in the query text as well (e.g. "V 2008 payment volume").
 - Look at the doc_id in retrieved results (e.g. "ADI/2009/page_49.pdf-1") — it tells you the company and year.
 - If multiple documents match, prefer the one whose figures are most consistent across text and table chunks.
 - If the first retrieval doesn't return a clear answer, refine your query with more specific terms.

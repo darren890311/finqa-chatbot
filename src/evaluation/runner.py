@@ -30,10 +30,19 @@ def run_evaluation(data_path: Path, n: int = 50) -> None:
     errors = 0
 
     for i, ex in enumerate(examples):
-        question = ex["qa"]["question"]
+        raw_question = ex["qa"]["question"]
         gold_answer = ex["qa"]["answer"]
 
-        print(f"[{i+1}/{n}] Q: {question}")
+        # Inject company/year so the agent grounds retrieval to the correct filing.
+        doc_parts = ex.get("id", "").split("/")
+        ticker = doc_parts[0] if len(doc_parts) >= 1 else ""
+        year = doc_parts[1] if len(doc_parts) >= 2 else ""
+        if ticker and year:
+            question = f"[Source document: {ticker} {year} 10-K] {raw_question}"
+        else:
+            question = raw_question
+
+        print(f"[{i+1}/{n}] Q: {raw_question}")
         print(f"       Gold: {gold_answer}")
 
         try:

@@ -27,7 +27,7 @@ MAX_CHUNK_CHARS = 600  # truncate long chunks to keep context small
 
 
 @tool
-def retrieve(query: str, k: int = 4) -> str:
+def retrieve(query: str, k: int = 4, ticker: str = "", year: str = "") -> str:
     """
     Search the FinQA knowledge base for financial context relevant to the query.
     Returns up to k text and table chunks. Always call this before answering
@@ -36,9 +36,24 @@ def retrieve(query: str, k: int = 4) -> str:
     Args:
         query: Natural language search query
         k: Number of chunks to retrieve (default 4)
+        ticker: Optional company ticker to restrict search (e.g. "V", "ETR", "DVN")
+        year: Optional year to restrict search (e.g. "2008", "2011")
     """
     vs = _get_vectorstore()
-    docs = vs.similarity_search(query, k=k)
+
+    where: dict | None = None
+    if ticker and year:
+        where = {"$and": [{"ticker": {"$eq": ticker}}, {"year": {"$eq": year}}]}
+    elif ticker:
+        where = {"ticker": {"$eq": ticker}}
+    elif year:
+        where = {"year": {"$eq": year}}
+
+    docs = vs.similarity_search(query, k=k, filter=where) if where else vs.similarity_search(query, k=k)
+    if not docs and where:
+        # Metadata filter returned nothing (e.g. doc not yet ingested) — fall back
+        docs = vs.similarity_search(query, k=k)
+
     if not docs:
         return "No relevant context found."
 
